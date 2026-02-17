@@ -1,0 +1,429 @@
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Monochrome Profile - Draggable Archive</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+<style>
+:root {
+    --bg-color: #e0e0e0;
+    --container-bg: rgba(255, 255, 255, 0.9);
+    --dark-grey: #3a3a3a;
+    --medium-grey: #6b6b6b;
+    --light-grey: #d9d9d9;
+    --pattern-color: #d5d5d5;
+    --font-main: 'Inter', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+    --shadow: 20px 20px 60px #bebebe, -20px -20px 60px #ffffff;
+}
+
+body.dark-mode {
+    --bg-color: #1a1a1a;
+    --container-bg: rgba(30, 30, 30, 0.95);
+    --dark-grey: #e0e0e0;
+    --medium-grey: #a0a0a0;
+    --light-grey: #333333;
+    --pattern-color: #222222;
+    --shadow: 10px 10px 30px #000000;
+}
+
+* { cursor: none !important; }
+
+body {
+    background-color: var(--bg-color);
+    background-image: 
+        linear-gradient(45deg, var(--pattern-color) 25%, transparent 25%), 
+        linear-gradient(-45deg, var(--pattern-color) 25%, transparent 25%), 
+        linear-gradient(45deg, transparent 75%, var(--pattern-color) 75%), 
+        linear-gradient(-45deg, transparent 75%, var(--pattern-color) 75%);
+    background-size: 4px 4px;
+    font-family: var(--font-main);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    margin: 0;
+    overflow: hidden;
+    transition: background-color 0.5s ease;
+}
+
+#custom-cursor {
+    position: fixed;
+    width: 25px;
+    height: auto;
+    pointer-events: none;
+    z-index: 10000;
+    transform: translate(-5px, -5px);
+}
+
+/* --- CONTENEDOR ARRASTRABLE --- */
+.container {
+    position: absolute; /* Cambiado a absolute para permitir movimiento libre */
+    width: 500px; 
+    padding: 40px;
+    background: var(--container-bg);
+    backdrop-filter: blur(5px);
+    box-shadow: var(--shadow);
+    border-radius: 4px;
+    transition: background-color 0.5s ease, box-shadow 0.5s ease;
+    user-select: none;
+    z-index: 100;
+}
+
+/* Cursor especial cuando pasas por el área de arrastre (opcional) */
+.container:active {
+    scale: 0.99; /* Efecto visual al agarrar */
+}
+
+.bg-number {
+    position: absolute;
+    top: -20px;
+    left: 30px;
+    font-size: 150px;
+    font-weight: 700;
+    color: var(--light-grey);
+    z-index: 0;
+    opacity: 0.3;
+}
+
+.main-layout {
+    display: flex;
+    gap: 35px;
+    position: relative;
+    z-index: 5;
+}
+
+/* --- CUADRO DEL GIF CON MOVIMIENTO --- */
+.image-container {
+    background-color: var(--dark-grey);
+    padding: 8px;
+    width: 200px;
+    animation: float 6s ease-in-out infinite;
+    transition: transform 0.3s ease;
+    pointer-events: auto; /* Permite interacción con el reproductor */
+}
+
+.image-container:hover {
+    animation: glitch 0.3s linear infinite;
+    transform: scale(1.02);
+}
+
+@keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+}
+
+@keyframes glitch {
+    0% { transform: translate(0); }
+    20% { transform: translate(-2px, 2px); }
+    40% { transform: translate(-2px, -2px); }
+    60% { transform: translate(2px, 2px); }
+    80% { transform: translate(2px, -2px); }
+    100% { transform: translate(0); }
+}
+
+.image-container img {
+    width: 100%;
+    aspect-ratio: 1/1;
+    object-fit: cover;
+    filter: grayscale(1);
+    display: block;
+}
+
+.quote-box {
+    color: var(--bg-color);
+    font-size: 0.7rem;
+    padding: 15px 5px 5px;
+    font-weight: 300;
+}
+
+.info-section {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.japanese-title {
+    font-size: 1.8rem;
+    font-weight: 600;
+    color: var(--dark-grey);
+}
+
+.small-desc {
+    font-size: 0.75rem;
+    color: var(--medium-grey);
+    border-left: 1px solid var(--light-grey);
+    padding-left: 10px;
+    margin-top: 10px;
+}
+
+/* --- VISUALIZADOR --- */
+.music-player { margin-top: 20px; }
+.player-header { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 8px; }
+.song-info { font-family: var(--font-mono); font-size: 0.55rem; color: var(--dark-grey); }
+
+.visualizer { display: flex; gap: 2px; height: 10px; align-items: flex-end; }
+.bar { width: 2px; background: var(--dark-grey); height: 2px; transition: height 0.2s ease; }
+.playing .bar { animation: bounce 0.8s ease infinite alternate; }
+.playing .bar:nth-child(2) { animation-delay: 0.2s; }
+.playing .bar:nth-child(3) { animation-delay: 0.4s; }
+.playing .bar:nth-child(4) { animation-delay: 0.1s; }
+
+@keyframes bounce { from { height: 2px; } to { height: 10px; } }
+
+.progress-bar { width: 100%; height: 1px; background: var(--light-grey); margin-bottom: 12px; }
+.progress-fill { width: 0%; height: 100%; background: var(--dark-grey); }
+.player-controls { display: flex; gap: 20px; font-size: 0.8rem; color: var(--dark-grey); }
+.player-controls span { pointer-events: all; cursor: none; }
+
+/* --- WIDGETS --- */
+.widget-corner {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    margin-top: 20px;
+    gap: 5px;
+}
+
+.real-time-clock {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--dark-grey);
+    letter-spacing: 1px;
+}
+
+.mood-toggle {
+    font-family: var(--font-mono);
+    font-size: 0.55rem;
+    color: var(--dark-grey);
+    border: 1px solid var(--dark-grey);
+    padding: 2px 6px;
+    pointer-events: all;
+    transition: all 0.3s;
+    text-transform: uppercase;
+}
+
+.mood-toggle:hover {
+    background: var(--dark-grey);
+    color: var(--container-bg);
+}
+
+.footer-line {
+    margin-top: 15px;
+    display: flex;
+    justify-content: space-between;
+    border-top: 1px solid var(--light-grey);
+    padding-top: 15px;
+    font-size: 0.65rem;
+    color: var(--medium-grey);
+}
+
+.credits-wallpaper {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    display: flex;
+    align-items: center;
+    background: rgba(255, 255, 255, 0.2);
+    padding: 6px;
+    border-radius: 20px;
+    transition: all 0.5s ease;
+    overflow: hidden;
+    max-width: 28px;
+    white-space: nowrap;
+    pointer-events: all;
+    z-index: 9999;
+}
+
+.credits-wallpaper:hover {
+    max-width: 120px;
+    padding: 6px 15px;
+    background: var(--container-bg);
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+}
+
+.credits-icon { font-size: 14px; font-weight: bold; color: var(--dark-grey); margin-right: 10px; }
+.credits-text { font-size: 0.75rem; font-family: var(--font-mono); color: var(--dark-grey); opacity: 0; transition: opacity 0.3s; }
+.credits-wallpaper:hover .credits-text { opacity: 1; }
+</style>
+</head>
+<body>
+
+<img src="https://u.cubeupload.com/zmonochrome/dc1c0839.gif" id="custom-cursor">
+
+<div class="credits-wallpaper">
+    <span class="credits-icon">ⓘ</span>
+    <span class="credits-text">> by nai</span>
+</div>
+
+<div class="container" id="draggable-card">
+    <div class="bg-number">08</div>
+
+    <div class="main-layout">
+        <div class="image-container">
+            <img src="https://u.cubeupload.com/zmonochrome/tumblr39993fe2c2035f.gif">
+            <div class="quote-box">"Breathing feels heavier than existing."</div>
+        </div>
+
+        <div class="info-section">
+            <div>
+                <div class="japanese-title">静寂</div>
+                <div class="small-desc">
+                    A collection of thoughts<br>
+                    lost in the grey space.
+                </div>
+            </div>
+
+            <div class="music-player" id="player-container">
+                <div class="player-header">
+                    <div class="song-info" id="song-title">CH. 01 — LOADING</div>
+                    <div class="visualizer">
+                        <div class="bar"></div>
+                        <div class="bar"></div>
+                        <div class="bar"></div>
+                        <div class="bar"></div>
+                    </div>
+                </div>
+                <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+                <audio id="audio-player"></audio>
+                <div class="player-controls">
+                    <span id="prev-btn">PREV</span>
+                    <span id="play-btn">PLAY</span>
+                    <span id="next-btn">NEXT</span>
+                </div>
+            </div>
+            
+            <div class="widget-corner">
+                <div class="real-time-clock" id="clock">00:00:00</div>
+                <div class="mood-toggle" id="mood-btn">DARK / LIGHT</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer-line">
+        <span>(｡•́︿•̀｡) ARCHIVE_016</span>
+        <span>STATUS: IDLE</span>
+    </div>
+</div>
+
+<script>
+    // --- LÓGICA DE ARRASTRE (DRAG) ---
+    const card = document.getElementById('draggable-card');
+    let isDragging = false;
+    let offsetX, offsetY;
+
+    card.addEventListener('mousedown', (e) => {
+        // Evitamos que se mueva si hacemos clic en botones o controles
+        if (e.target.tagName === 'SPAN' || e.target.classList.contains('mood-toggle')) return;
+        
+        isDragging = true;
+        offsetX = e.clientX - card.getBoundingClientRect().left;
+        offsetY = e.clientY - card.getBoundingClientRect().top;
+    });
+
+    document.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+        
+        // Mover el cuadro
+        const x = e.clientX - offsetX;
+        const y = e.clientY - offsetY;
+        
+        card.style.left = `${x}px`;
+        card.style.top = `${y}px`;
+        card.style.margin = '0'; // Elimina centrado automático
+    });
+
+    document.addEventListener('mouseup', () => {
+        isDragging = false;
+    });
+
+    // --- RESTO DE LÓGICA (RELOJ, MOOD, AUDIO) ---
+    const moodBtn = document.getElementById('mood-btn');
+    moodBtn.addEventListener('click', () => {
+        document.body.classList.toggle('dark-mode');
+    });
+
+    function updateClock() {
+        const now = new Date();
+        const time = now.getHours().toString().padStart(2, '0') + ":" + 
+                     now.getMinutes().toString().padStart(2, '0') + ":" + 
+                     now.getSeconds().toString().padStart(2, '0');
+        document.getElementById('clock').innerText = time;
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    const cursor = document.getElementById('custom-cursor');
+    document.addEventListener('mousemove', (e) => {
+        cursor.style.left = e.clientX + 'px';
+        cursor.style.top = e.clientY + 'px';
+    });
+
+    const songs = [
+        {title: "joji - slow dancing in the dark", url: "https://www.dropbox.com/scl/fi/ydf5uf9h0c3lhz33gtwv9/Joji-SLOW-DANCING-IN-THE-DARK-K3Qzzggn-s.mp3?rlkey=pyygwjgzw8p1gpo1108kgjlof&raw=1"},
+        {title: "dpr ian - ballroom extravaganza", url: "https://www.dropbox.com/scl/fi/42feu6b8rindkiw7f4d3m/Ballroom-Extravaganza-brxkoLjrsFc.mp3?rlkey=6y4se5h8v97qt9iij9euiiwjp&raw=1"},
+        {title: "dean - instagram", url: "https://www.dropbox.com/scl/fi/rioyqlaj5v8tgkbv8vy29/DEAN-instagram-wKyMIrBClYw.mp3?rlkey=4py7ufbvlnevw1zuyxqbd9d5u&raw=1"}
+    ];
+
+    let currentSongIndex = 0;
+    const audio = document.getElementById('audio-player');
+    const title = document.getElementById('song-title');
+    const playBtn = document.getElementById('play-btn');
+    const prevBtn = document.getElementById('prev-btn');
+    const nextBtn = document.getElementById('next-btn');
+    const progressFill = document.getElementById('progress-fill');
+    const playerContainer = document.getElementById('player-container');
+
+    function loadSong(index) {
+        audio.src = songs[index].url;
+        title.innerText = "CH. " + (index + 1).toString().padStart(2, '0') + " — " + songs[index].title;
+        audio.load();
+    }
+
+    function playNextSong() {
+        currentSongIndex = (currentSongIndex + 1) % songs.length;
+        loadSong(currentSongIndex);
+        audio.play().then(() => { 
+            playBtn.innerText = "PAUSE";
+            playerContainer.classList.add('playing');
+        });
+    }
+
+    playBtn.addEventListener('click', () => {
+        if (audio.paused) {
+            audio.play().then(() => { 
+                playBtn.innerText = "PAUSE"; 
+                playerContainer.classList.add('playing');
+            }).catch(e => {});
+        } else {
+            audio.pause();
+            playBtn.innerText = "PLAY";
+            playerContainer.classList.remove('playing');
+        }
+    });
+
+    nextBtn.addEventListener('click', playNextSong);
+
+    prevBtn.addEventListener('click', () => {
+        currentSongIndex = (currentSongIndex - 1 + songs.length) % songs.length;
+        loadSong(currentSongIndex);
+        audio.play().then(() => { 
+            playBtn.innerText = "PAUSE";
+            playerContainer.classList.add('playing');
+        });
+    });
+
+    audio.addEventListener('timeupdate', () => {
+        const percent = (audio.currentTime / audio.duration) * 100;
+        progressFill.style.width = percent + '%';
+    });
+
+    audio.addEventListener('ended', playNextSong);
+    loadSong(currentSongIndex);
+</script>
+
+</body>
+</html>
